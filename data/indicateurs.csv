@@ -1,8 +1,8 @@
 ﻿id;nom;nom_court;unite;decimales;notation_scientifique;groupe;afficher_par_defaut;ordre
 ubp;Écopoints (UBP'21);Écopoints (UBP'21);UBP;0;non;principal;oui;1
 ges;Émissions de GES fossiles;Émissions de GES fossiles;kg CO₂-eq;1;non;principal;oui;2
-nre;Énergie Primaire (NRE);Énergie Primaire (NRE);kWh oil-eq;1;non;principal;oui;3
-re;Énergie Primaire (RE);Énergie Primaire (RE);kWh oil-eq;1;non;principal;oui;4
+nre;Énergie primaire non renouvelable;Énergie primaire non renouvelable;kWh oil-eq;1;non;principal;oui;3
+re;Énergie primaire renouvelable;Énergie primaire renouvelable;kWh oil-eq;1;non;principal;oui;4
 ef_cc_total;Changement climatique — total (EF 3.1);CC total;kg CO₂-eq;1;non;ef31;non;10
 ef_cc_biogene;Changement climatique — biogénique (EF 3.1);CC biogène;kg CO₂-eq;2;oui;ef31;non;11
 ef_cc_fossile;Changement climatique — fossile (EF 3.1);CC fossile;kg CO₂-eq;1;non;ef31;non;12

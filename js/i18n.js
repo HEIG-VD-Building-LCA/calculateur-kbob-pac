@@ -134,8 +134,8 @@ export const TRANSLATIONS = {
     indicators: {
       ubp: { nom: "Écopoints (UBP'21)", nom_court: "Écopoints (UBP'21)" },
       ges: { nom: "Émissions de GES fossiles", nom_court: "Émissions de GES fossiles" },
-      nre: { nom: "Énergie Primaire (NRE)", nom_court: "Énergie Primaire (NRE)" },
-      re: { nom: "Énergie Primaire (RE)", nom_court: "Énergie Primaire (RE)" },
+nre: { nom: "Énergie primaire non renouvelable", nom_court: "Énergie primaire non renouvelable" },
+re: { nom: "Énergie primaire renouvelable", nom_court: "Énergie primaire renouvelable" },
       ef_cc_total: { nom: "Changement climatique — total (EF 3.1)", nom_court: "CC total" },
       ef_cc_biogene: { nom: "Changement climatique — biogénique (EF 3.1)", nom_court: "CC biogène" },
       ef_cc_fossile: { nom: "Changement climatique — fossile (EF 3.1)", nom_court: "CC fossile" },
@@ -284,8 +284,8 @@ export const TRANSLATIONS = {
     indicators: {
       ubp: { nom: "Umweltbelastungspunkte (UBP'21)", nom_court: "Umweltbelastungspunkte (UBP'21)" },
       ges: { nom: "Treibhausgasemissionen fossil", nom_court: "Treibhausgasemissionen fossil" },
-      nre: { nom: "Primärenergie (NRE)", nom_court: "Primärenergie (NRE)" },
-      re: { nom: "Primärenergie (RE)", nom_court: "Primärenergie (RE)" },
+nre: { nom: "Primärenergie nicht erneuerbar", nom_court: "Primärenergie nicht erneuerbar" },
+re: { nom: "Primärenergie erneuerbar", nom_court: "Primärenergie erneuerbar" },
       ef_cc_total: { nom: "Klimawandel — total (EF 3.1)", nom_court: "Klima total" },
       ef_cc_biogene: { nom: "Klimawandel — biogen (EF 3.1)", nom_court: "Klima biogen" },
       ef_cc_fossile: { nom: "Klimawandel — fossil (EF 3.1)", nom_court: "Klima fossil" },
@@ -434,8 +434,8 @@ export const TRANSLATIONS = {
     indicators: {
       ubp: { nom: "Punti d'impatto ambientale (UBP'21)", nom_court: "Punti d'impatto ambientale (UBP'21)" },
       ges: { nom: "Emissioni di gas serra fossili", nom_court: "Emissioni di gas serra fossili" },
-      nre: { nom: "Energia Primaria (NRE)", nom_court: "Energia Primaria (NRE)" },
-      re: { nom: "Energia Primaria (RE)", nom_court: "Energia Primaria (RE)" },
+nre: { nom: "Energia primaria non rinnovabile", nom_court: "Energia primaria non rinnovabile" },
+re: { nom: "Energia primaria rinnovabile", nom_court: "Energia primaria rinnovabile" },
       ef_cc_total: { nom: "Cambiamento climatico — totale (EF 3.1)", nom_court: "Clima totale" },
       ef_cc_biogene: { nom: "Cambiamento climatico — biogenico (EF 3.1)", nom_court: "Clima biogenico" },
       ef_cc_fossile: { nom: "Cambiamento climatico — fossile (EF 3.1)", nom_court: "Clima fossile" },
@@ -584,8 +584,8 @@ export const TRANSLATIONS = {
     indicators: {
       ubp: { nom: "Eco-points (UBP'21)", nom_court: "Eco-points (UBP'21)" },
       ges: { nom: "Fossil GHG emissions", nom_court: "Fossil GHG emissions" },
-      nre: { nom: "Primary Energy (NRE)", nom_court: "Primary Energy (NRE)" },
-      re: { nom: "Primary Energy (RE)", nom_court: "Primary Energy (RE)" },
+nre: { nom: "Non-renewable primary energy", nom_court: "Non-renewable primary energy" },
+re: { nom: "Renewable primary energy", nom_court: "Renewable primary energy" },
       ef_cc_total: { nom: "Climate change — total (EF 3.1)", nom_court: "CC total" },
       ef_cc_biogene: { nom: "Climate change — biogenic (EF 3.1)", nom_court: "CC biogenic" },
       ef_cc_fossile: { nom: "Climate change — fossil (EF 3.1)", nom_court: "CC fossil" },
