@@ -53,6 +53,7 @@ const state = {
   fluideOptionId: "",
   masseConnue: false,
   masseSaisieKg: "",
+  masseReference: "",
   uniteReference: UNITE_APPAREIL,
   showKbob: true,
   showEf31: false,
@@ -111,6 +112,10 @@ function applyStaticTranslations() {
 
   document.querySelectorAll("[data-i18n-html]").forEach((el) => {
     el.innerHTML = t(lang, el.dataset.i18nHtml);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(lang, el.dataset.i18nPlaceholder);
   });
 
   document.getElementById("unit-lbl-appareil").textContent = localizeUnite("appareil", lang, "short");
@@ -206,7 +211,9 @@ function renderInputSummaries(res) {
     massInput.placeholder = `${t(lang, "massExamplePrefix")} ${Math.round(m.masseTheoriqueKg)}`;
   }
 
-  document.getElementById("results-subtitle").textContent = buildConfiguredTitle(res, lang, true);
+  const refSuffix = res.masseReference ? ` · ${res.masseReference}` : "";
+  document.getElementById("results-subtitle").textContent =
+    buildConfiguredTitle(res, lang, true) + refSuffix;
 }
 
 function renderKpiCards(res) {
@@ -417,7 +424,12 @@ async function copyActiveTablesToClipboard() {
 
   const lang = state.lang;
   const { principaux, complementaires } = splitIndicators(res);
-  const lines = [buildConfiguredTitle(res, lang, true), ""];
+  const lines = [buildConfiguredTitle(res, lang, true)];
+  if (res.masseReference) {
+    lines.push(`${t(lang, "metaMassRef")}\t${res.masseReference}`);
+  }
+  lines.push("");
+
   const headerRow = [
     t(lang, "colIndicator"),
     t(lang, "colUnit"),
@@ -528,6 +540,7 @@ function recalculateAndRender() {
   });
 
   res.fluideOptionId = state.fluideOptionId;
+  res.masseReference = state.masseConnue ? state.masseReference.trim() : "";
 
   state.lastResult = res;
   renderInputSummaries(res);
@@ -595,6 +608,14 @@ function bindEvents() {
   document.getElementById("input-masse").addEventListener("input", (e) => {
     state.masseSaisieKg = e.target.value;
     recalculateAndRender();
+  });
+
+  document.getElementById("input-masse-ref").addEventListener("input", (e) => {
+    state.masseReference = e.target.value;
+    if (state.lastResult) {
+      state.lastResult.masseReference = state.masseConnue ? state.masseReference.trim() : "";
+      renderInputSummaries(state.lastResult);
+    }
   });
 
   document.querySelectorAll("input[name='unite']").forEach((radio) => {

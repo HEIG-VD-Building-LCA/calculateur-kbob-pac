@@ -2,10 +2,10 @@
  * js/exporters.js
  * Exports 100 % côté client :
  * - Excel KBOB 2027 (.xlsx) à 2 onglets :
- *     1) "Donnée configurée PAC" (paramètres + 4 KBOB + carbone biogénique + 19 EF 3.1)
- *     2) "Indicateurs KBOB 2027" (format officiel colonnes A à CA en français pour review KBOB)
- * - Fiche HTML & PDF (gabarit strictement identique)
- * - CSV
+ *     1) "Donnée configurée PAC" (paramètres + référence PAC si masse connue + 4 KBOB + carbone biogénique + 19 EF 3.1 + disclaimer)
+ *     2) "Indicateurs KBOB 2027" (format officiel colonnes A à CA en français)
+ * - Fiche HTML & PDF (gabarit strictement identique, avec référence PAC et disclaimer)
+ * - CSV (avec référence PAC et disclaimer)
  */
 import { formaterValeur } from "./kbob_engine.js";
 import {
@@ -70,6 +70,7 @@ function getLocalizedContext(res, lang = DEFAULT_LANG) {
   const massDesc = res.massInfo.masseConnue
     ? t(lang, "massManualDesc", { val: massVal })
     : t(lang, "massEstDesc", { val: massVal });
+  const massRef = String(res.masseReference || "").trim();
 
   const indicators = res.indicators.map((i) => localizeIndicator(i, lang));
   const principaux = indicators.filter((i) => i.groupe === "principal" || i.afficher_par_defaut);
@@ -89,6 +90,7 @@ function getLocalizedContext(res, lang = DEFAULT_LANG) {
     fluidLabelLoc: optLoc.label,
     unitFullLoc,
     massDesc,
+    massRef,
     indicators,
     indMain,
     extras,
@@ -160,6 +162,10 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
   if (includeEf31) {
     tablesHtml += buildTable(`${sectionIdx++}. ${t(lang, "checkEf31")}`, ctx.extras);
   }
+
+  const massRefRow = ctx.massRef
+    ? `<tr><th>${escapeHtml(t(lang, "metaMassRef"))}</th><td>${escapeHtml(ctx.massRef)}</td></tr>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(lang)}">
@@ -312,8 +318,18 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
       font-size: 0.78rem;
       color: #52606d;
     }
+    .disclaimer {
+      margin-top: 10px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid #d8e0e5;
+      border-left: 3px solid #7b8794;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      color: #52606d;
+    }
     .footer {
-      margin-top: 20px;
+      margin-top: 18px;
       padding-top: 10px;
       border-top: 2px solid #2c7a6b;
       font-size: 0.76rem;
@@ -340,6 +356,7 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
       <tr><th>${escapeHtml(t(lang, "metaTechPower"))}</th><td>${escapeHtml(t(lang, "hpFullName"))} ${escapeHtml(ctx.techLoc)} — <strong>${res.puissanceKw} kW</strong></td></tr>
       <tr><th>${escapeHtml(t(lang, "metaFluid"))}</th><td><strong>${escapeHtml(ctx.fluidLabelLoc)}</strong> (${escapeHtml(ctx.fluidRefLoc)})</td></tr>
       <tr><th>${escapeHtml(t(lang, "metaMass"))}</th><td>${escapeHtml(ctx.massDesc)}</td></tr>
+      ${massRefRow}
       <tr><th>${escapeHtml(t(lang, "metaUnit"))}</th><td><strong>${escapeHtml(ctx.unitFullLoc)}</strong></td></tr>
     </table>
 
@@ -348,6 +365,7 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
     ${tablesHtml}
 
     <div class="footnote">${escapeHtml(t(lang, "footnoteText"))}</div>
+    <div class="disclaimer">${t(lang, "disclaimerHtml")}</div>
 
     <div class="footer">${t(lang, "footerHtml")}</div>
   </div>
@@ -407,7 +425,7 @@ function buildKbob2027Sheet(res) {
 
   const r1 = emptyRow();
   r1[1] = "Données des écobilans dans la construction";
-  r1[16] = "KBOB / ecobau / IPB 2009/1:2027 — Prototype FOR KBOB-REVIEW";
+  r1[16] = "Format d'intégration KBOB 2027 — Prototype LCA-PAC";
 
   const r2 = emptyRow();
 
@@ -478,12 +496,14 @@ function buildKbob2027Sheet(res) {
     kg: { grandeur: "Masse", unite: "kg" },
   };
   const refUnit = frUnitMap[res.uniteReference] || frUnitMap.appareil;
-  const frTitleShort = buildConfiguredTitle(res, "fr", false);
+  const massRef = String(res.masseReference || "").trim();
+  const frTitleBase = buildConfiguredTitle(res, "fr", false);
+  const frTitleWithRef = massRef ? `${frTitleBase} — Réf. : ${massRef}` : frTitleBase;
 
-  r11[0] = "Calculateur KBOB PAC";
-  r11[1] = frTitleShort;
+  r11[0] = "Calculateur PAC";
+  r11[1] = frTitleWithRef;
   r11[3] = `BAFU:2026v1 — ${res.fluideReference}`;
-  r11[5] = `Élimination, ${frTitleShort}`;
+  r11[5] = `Élimination, ${frTitleWithRef}`;
   r11[7] = `BAFU:2026v1 — ${res.fluideReference}`;
   r11[8] = refUnit.grandeur;
   r11[9] = refUnit.unite;
@@ -513,8 +533,10 @@ function buildKbob2027Sheet(res) {
   const r12 = emptyRow();
   const r13 = emptyRow();
   r13[0] = t("fr", "footnoteText");
+  const r14 = emptyRow();
+  r14[0] = t("fr", "disclaimerText");
 
-  const aoa = [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13];
+  const aoa = [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14];
   const ws = window.XLSX.utils.aoa_to_sheet(aoa);
 
   ws["!merges"] = [
@@ -551,12 +573,12 @@ function buildKbob2027Sheet(res) {
   ];
 
   const cols = [
-    { wch: 22 },
-    { wch: 52 },
+    { wch: 20 },
+    { wch: 58 },
     { wch: 16 },
     { wch: 28 },
     { wch: 14 },
-    { wch: 46 },
+    { wch: 52 },
     { wch: 16 },
     { wch: 28 },
     { wch: 12 },
@@ -598,11 +620,18 @@ export function exportExcelKbob2027(res, lang = DEFAULT_LANG) {
     [t(lang, "metaFluid"), ctx.fluidLabelLoc],
     [t(lang, "metaFluidRef"), ctx.fluidRefLoc],
     [t(lang, "metaMass"), ctx.massDesc],
+  ];
+
+  if (ctx.massRef) {
+    aoa1.push([t(lang, "metaMassRef"), ctx.massRef]);
+  }
+
+  aoa1.push(
     [t(lang, "metaUnit"), ctx.unitFullLoc],
     [],
     [t(lang, "excelSecAll")],
-    headers,
-  ];
+    headers
+  );
 
   for (const ind of ctx.indMain) {
     const v = res.values[ind.id];
@@ -630,6 +659,7 @@ export function exportExcelKbob2027(res, lang = DEFAULT_LANG) {
 
   aoa1.push([]);
   aoa1.push([t(lang, "footnoteText")]);
+  aoa1.push([t(lang, "disclaimerText")]);
   aoa1.push([t(lang, "footerPlain")]);
 
   const ws1 = window.XLSX.utils.aoa_to_sheet(aoa1);
@@ -660,6 +690,13 @@ export function exportCsv(res, lang = DEFAULT_LANG) {
     [t(lang, "metaFluid"), ctx.fluidLabelLoc],
     [t(lang, "metaFluidRef"), ctx.fluidRefLoc],
     [t(lang, "metaMass"), ctx.massDesc],
+  ];
+
+  if (ctx.massRef) {
+    lines.push([t(lang, "metaMassRef"), ctx.massRef]);
+  }
+
+  lines.push(
     [t(lang, "metaUnit"), ctx.unitFullLoc],
     [],
     [
@@ -669,8 +706,8 @@ export function exportCsv(res, lang = DEFAULT_LANG) {
       t(lang, "colTotal"),
       t(lang, "phaseFab"),
       t(lang, "phaseElim"),
-    ],
-  ];
+    ]
+  );
 
   for (const ind of ctx.indicators) {
     const v = res.values[ind.id];
@@ -686,6 +723,7 @@ export function exportCsv(res, lang = DEFAULT_LANG) {
 
   lines.push([]);
   lines.push([t(lang, "footnoteText")]);
+  lines.push([t(lang, "disclaimerText")]);
 
   const csvContent =
     "\uFEFF" +

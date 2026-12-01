@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Calculateur KBOB Pompe à chaleur</title>
+  <title>Calculateur de Pompe à chaleur</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232c7a6b'/><rect x='13' y='6' width='6' height='20' fill='white'/><rect x='6' y='13' width='20' height='6' fill='white'/></svg>" />
   <link rel="stylesheet" href="css/style.css" />
 
@@ -15,7 +15,7 @@
 </head>
 <body>
   <div class="page-wrapper">
-    <!-- En-tête blanc encadré vert adouci + filigrane FOR KBOB-REVIEW + switch FR/DE/IT/EN -->
+    <!-- En-tête neutre (sans logo KBOB ni filigrane) + switch FR/DE/IT/EN -->
     <header class="kbob-header">
       <div class="kbob-header-top">
         <p class="header-kicker" data-i18n="headerKicker">
@@ -29,15 +29,9 @@
         </nav>
       </div>
 
-      <div class="kbob-header-main">
-        <div class="kbob-logo">
-          <img src="assets/logo_KBOB.png" alt="Logo KBOB" class="safe-logo" />
-          <span class="logo-watermark" aria-hidden="true">FOR KBOB-REVIEW</span>
-        </div>
-        <div class="kbob-header-title">
-          <h1 data-i18n="headerTitle">Calculateur KBOB Pompe à chaleur</h1>
-          <p data-i18n="headerSubtitle">Domaine d'utilisation : PAC de puissance jusqu'à 100 kW environ</p>
-        </div>
+      <div class="kbob-header-title">
+        <h1 data-i18n="headerTitle">Calculateur de Pompe à chaleur</h1>
+        <p data-i18n="headerSubtitle">Domaine d'utilisation : PAC de puissance jusqu'à 100 kW environ</p>
       </div>
     </header>
 
@@ -75,7 +69,7 @@
               </div>
             </div>
 
-            <!-- Fluide frigorigène (menu épuré, sans note dessous) -->
+            <!-- Fluide frigorigène -->
             <div class="field-group">
               <label class="field-label" for="select-fluide" data-i18n="labelFluid">Fluide frigorigène</label>
               <select id="select-fluide"></select>
@@ -87,11 +81,11 @@
               <div class="segmented-control" role="radiogroup">
                 <label class="seg-option">
                   <input type="radio" name="masse_statut" value="inconnue" checked />
-                  <span data-i18n="massEstimated">Estimée (LCA-PAC)</span>
+                  <span data-i18n="massEstimated">Estimée</span>
                 </label>
                 <label class="seg-option">
                   <input type="radio" name="masse_statut" value="connue" />
-                  <span data-i18n="massKnown">Connue (saisie)</span>
+                  <span data-i18n="massKnown">Connue (saisie utilisateur)</span>
                 </label>
               </div>
 
@@ -100,6 +94,17 @@
                 <div class="number-unit-wrap">
                   <input type="number" id="input-masse" min="1" step="1" placeholder="Ex. 256" />
                   <span class="input-unit">kg</span>
+                </div>
+
+                <div class="mass-ref-wrap">
+                  <label class="field-label-sm" for="input-masse-ref" data-i18n="labelMassRef">Référence (si masse connue)</label>
+                  <input
+                    type="text"
+                    id="input-masse-ref"
+                    maxlength="160"
+                    data-i18n-placeholder="massRefPlaceholder"
+                    placeholder="Ex. Viessmann Vitocal 200-S 201.D10 (UE 148 + UI 45 kg)"
+                  />
                 </div>
               </div>
 
@@ -171,7 +176,7 @@
             </div>
 
             <div class="panel-body">
-              <!-- 3 KPI Screening : Écopoints (UBP'21), Émissions de GES fossiles, Énergie Primaire (NRE) -->
+              <!-- 3 KPI Screening : Écopoints (UBP'21), Émissions de GES fossiles, Énergie primaire non renouvelable -->
               <div id="kpi-cards" class="kpi-grid"></div>
 
               <!-- 3 Histogrammes empilés -->
@@ -238,6 +243,11 @@
       <p class="footnote-note" data-i18n-html="footnoteHtml">
         <strong>¹ Fabrication :</strong> inclut les fuites annuelles de fluide frigorigène en phase d'utilisation (2 %/an sur 20 ans selon hypothèse KBOB Kägi et al., 2021, pour le calcul de l'écobilan du domaine « Construction » de la SIA 390/1).
       </p>
+
+      <!-- Clause de responsabilité utilisateur (Disclaimer) -->
+      <aside class="disclaimer-box" role="note" data-i18n-html="disclaimerHtml">
+        <strong>Avertissement &amp; responsabilité de l'utilisateur :</strong> Les règles de calcul, conventions de saisie (puissance, masse totale) et limites d'utilisation sont détaillées dans le cahier des charges téléchargeable ci-dessus. L'utilisateur demeure seul responsable de l'intégrité, de la cohérence et de l'adéquation des données saisies dans le calculateur vis-à-vis de son projet.
+      </aside>
     </main>
 
     <!-- Pied de page avec logos co-financeurs -->
