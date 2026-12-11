@@ -142,6 +142,7 @@ export const TRANSLATIONS = {
     },
     indicators: {
       ubp: { nom: "Écopoints (UBP'21)", nom_court: "Écopoints (UBP'21)" },
+      pe_total: { nom: "Énergie primaire totale", nom_court: "Énergie primaire totale" },
       ges: { nom: "Émissions de GES fossiles", nom_court: "Émissions de GES fossiles" },
       nre: { nom: "Énergie primaire non renouvelable", nom_court: "Énergie primaire non renouvelable" },
       re: { nom: "Énergie primaire renouvelable", nom_court: "Énergie primaire renouvelable" },
@@ -301,6 +302,7 @@ export const TRANSLATIONS = {
     },
     indicators: {
       ubp: { nom: "Umweltbelastungspunkte (UBP'21)", nom_court: "Umweltbelastungspunkte (UBP'21)" },
+      pe_total: { nom: "Primärenergie gesamt", nom_court: "Primärenergie gesamt" },
       ges: { nom: "Treibhausgasemissionen fossil", nom_court: "Treibhausgasemissionen fossil" },
       nre: { nom: "Primärenergie nicht erneuerbar", nom_court: "Primärenergie nicht erneuerbar" },
       re: { nom: "Primärenergie erneuerbar", nom_court: "Primärenergie erneuerbar" },
@@ -460,6 +462,7 @@ export const TRANSLATIONS = {
     },
     indicators: {
       ubp: { nom: "Punti d'impatto ambientale (UBP'21)", nom_court: "Punti d'impatto ambientale (UBP'21)" },
+      pe_total: { nom: "Energia primaria totale", nom_court: "Energia primaria totale" },
       ges: { nom: "Emissioni di gas serra fossili", nom_court: "Emissioni di gas serra fossili" },
       nre: { nom: "Energia primaria non rinnovabile", nom_court: "Energia primaria non rinnovabile" },
       re: { nom: "Energia primaria rinnovabile", nom_court: "Energia primaria rinnovabile" },
@@ -619,6 +622,7 @@ export const TRANSLATIONS = {
     },
     indicators: {
       ubp: { nom: "Eco-points (UBP'21)", nom_court: "Eco-points (UBP'21)" },
+      pe_total: { nom: "Total primary energy", nom_court: "Total primary energy" },
       ges: { nom: "Fossil GHG emissions", nom_court: "Fossil GHG emissions" },
       nre: { nom: "Non-renewable primary energy", nom_court: "Non-renewable primary energy" },
       re: { nom: "Renewable primary energy", nom_court: "Renewable primary energy" },

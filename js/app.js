@@ -2,8 +2,9 @@
  * js/app.js
  * Contrôleur page unique multilingue (FR / DE / IT / EN).
  * Base fixe : BAFU:2026v1 | Périmètre fixe : KBOB 2027 (Fabrication¹ et élimination).
- * - Aperçu graphique masquable (3 cartes + barre de contribution horizontale légère : UBP'21, NRE, GES fossiles).
- * - Tableau des indicateurs en mode « Liste réduite » (3 indicateurs clés) ou « Liste complète » (KBOB 2027 + EF 3.1).
+ * - Aperçu graphique masquable : 3 indicateurs clés (UBP'21, NRE, GES fossiles).
+ * - Tableaux des résultats : 5 indicateurs KBOB principaux par défaut (UBP'21, NRE, RE, Énergie primaire totale, GES fossiles),
+ *   extensible aux 19 indicateurs complémentaires EF 3.1 via la case à cocher.
  */
 import { loadAllData } from "./data_loader.js";
 import {
@@ -35,9 +36,8 @@ import {
   t,
 } from "./i18n.js";
 
-// Ordre aligné sur le libellé : UBP'21, énergie primaire non renouvelable, émissions de GES fossiles
-const REDUCED_IDS = ["ubp", "nre", "ges"];
-const KBOB_MAIN_ORDER = ["ubp", "nre", "re", "ges"];
+const OVERVIEW_IDS = ["ubp", "nre", "ges"];
+const KBOB_MAIN_ORDER = ["ubp", "nre", "re", "pe_total", "ges"];
 
 let copyResetTimer = null;
 
@@ -101,9 +101,9 @@ function splitIndicators(res) {
   const principauxSet = new Set(principaux.map((i) => i.id));
   const complementaires = localized.filter((i) => !principauxSet.has(i.id));
 
-  const reduced = REDUCED_IDS.map((id) => byId.get(id)).filter(Boolean);
+  const overview = OVERVIEW_IDS.map((id) => byId.get(id)).filter(Boolean);
   return {
-    reduced: reduced.length ? reduced : principaux.slice(0, 3),
+    overview: overview.length ? overview : principaux.slice(0, 3),
     principaux,
     complementaires,
   };
@@ -149,8 +149,6 @@ function applyStaticTranslations() {
     copyBtn.classList.remove("btn-copied");
     copyBtn.textContent = t(lang, "copyTablesBtn");
   }
-
-  updateTableModeBadge();
 }
 
 function setLanguage(newLang) {
@@ -214,21 +212,9 @@ function syncFluidesDropdown() {
 function syncOverviewVisibility() {
   const panel = document.getElementById("overview-panel");
   const body = document.getElementById("overview-body");
-  const legend = document.getElementById("overview-legend");
 
   if (panel) panel.classList.toggle("is-collapsed", !state.showOverview);
   if (body) body.style.display = state.showOverview ? "block" : "none";
-  if (legend) legend.style.display = state.showOverview ? "flex" : "none";
-}
-
-function updateTableModeBadge() {
-  const badge = document.getElementById("table-mode-badge");
-  if (!badge) return;
-  badge.classList.toggle("is-full", state.showFullList);
-  badge.textContent = t(
-    state.lang,
-    state.showFullList ? "badgeFullList" : "badgeReducedList"
-  );
 }
 
 function renderInputSummaries(res) {
@@ -256,11 +242,11 @@ function renderInputSummaries(res) {
 
 function renderOverviewCards(res) {
   const lang = state.lang;
-  const { reduced } = splitIndicators(res);
+  const { overview } = splitIndicators(res);
   const fabLabel = t(lang, "phaseFab");
   const elimLabel = t(lang, "phaseElim");
 
-  document.getElementById("kpi-cards").innerHTML = reduced
+  document.getElementById("kpi-cards").innerHTML = overview
     .map((ind) => {
       const v = res.values[ind.id];
       const { pctFab, pctElim } = computePhaseShares(v);
@@ -312,11 +298,10 @@ function renderOverviewCards(res) {
 
 function renderResultsTable(res) {
   const lang = state.lang;
-  const { reduced, principaux, complementaires } = splitIndicators(res);
+  const { principaux, complementaires } = splitIndicators(res);
   const copyBtn = document.getElementById("btn-copy-tables");
   const wrap = document.getElementById("results-table-wrap");
 
-  updateTableModeBadge();
   copyBtn.disabled = false;
 
   const renderRows = (list) =>
@@ -337,7 +322,7 @@ function renderResultsTable(res) {
   let bodyHtml = "";
 
   if (!state.showFullList) {
-    bodyHtml = renderRows(reduced);
+    bodyHtml = renderRows(principaux);
   } else {
     bodyHtml += `<tr class="group-row"><td colspan="5">${escapeHtml(t(lang, "groupKbob"))}</td></tr>`;
     bodyHtml += renderRows(principaux);
@@ -378,7 +363,7 @@ async function copyActiveTablesToClipboard() {
   if (!res) return;
 
   const lang = state.lang;
-  const { reduced, principaux, complementaires } = splitIndicators(res);
+  const { principaux, complementaires } = splitIndicators(res);
   const lines = [buildConfiguredTitle(res, lang, true)];
   if (res.masseReference) {
     lines.push(`${t(lang, "metaMassRef")}\t${res.masseReference}`);
@@ -411,7 +396,7 @@ async function copyActiveTablesToClipboard() {
   };
 
   if (!state.showFullList) {
-    appendBlock(t(lang, "badgeReducedList"), reduced, false);
+    appendBlock(t(lang, "groupKbob"), principaux, false);
   } else {
     appendBlock(t(lang, "groupKbob"), principaux, true);
     if (complementaires.length) {

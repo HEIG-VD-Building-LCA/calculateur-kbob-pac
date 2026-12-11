@@ -1,8 +1,8 @@
 /**
  * js/exporters.js
  * Exports 100 % côté client :
- * - Excel KBOB 2027 (.xlsx) à 2 onglets
- * - Fiche HTML & PDF (gabarit identique, respectant l'affichage aperçu graphique + liste réduite/complète)
+ * - Excel KBOB 2027 (.xlsx) à 2 onglets (incluant l'énergie primaire totale dans les deux onglets)
+ * - Fiche HTML & PDF (gabarit identique, sans légende redondante, avec note GES)
  * - CSV (avec référence PAC et disclaimer)
  */
 import { formaterValeur } from "./kbob_engine.js";
@@ -18,8 +18,8 @@ import {
   t,
 } from "./i18n.js";
 
-const REDUCED_IDS = ["ubp", "nre", "ges"];
-const KBOB_MAIN_ORDER = ["ubp", "nre", "re", "ges"];
+const OVERVIEW_IDS = ["ubp", "nre", "ges"];
+const KBOB_MAIN_ORDER = ["ubp", "nre", "re", "pe_total", "ges"];
 
 function safeFilename(name, fallback = "Pompe_a_chaleur") {
   return (name || fallback)
@@ -89,7 +89,7 @@ function getLocalizedContext(res, lang = DEFAULT_LANG) {
   ];
   const mainSet = new Set(indMain.map((i) => i.id));
   const extras = indicators.filter((i) => !mainSet.has(i.id));
-  const reduced = REDUCED_IDS.map((id) => byId.get(id)).filter(Boolean);
+  const overview = OVERVIEW_IDS.map((id) => byId.get(id)).filter(Boolean);
 
   return {
     lang,
@@ -103,9 +103,9 @@ function getLocalizedContext(res, lang = DEFAULT_LANG) {
     massDesc,
     massRef,
     indicators,
-    indMain: indMain.length ? indMain : indicators.slice(0, 4),
+    indMain: indMain.length ? indMain : indicators.slice(0, 5),
     extras,
-    reduced: reduced.length ? reduced : indMain.slice(0, 3),
+    overview: overview.length ? overview : indMain.slice(0, 3),
   };
 }
 
@@ -120,15 +120,9 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showOverview = true, showFu
   const overviewHtml = showOverview
     ? `
     <section class="overview-section">
-      <div class="overview-head">
-        <h2>${escapeHtml(t(lang, "overviewTitle"))}</h2>
-        <div class="legend">
-          <span><i class="sw sw-fab"></i>${escapeHtml(fabLabel)}</span>
-          <span><i class="sw sw-elim"></i>${escapeHtml(elimLabel)}</span>
-        </div>
-      </div>
+      <h2>${escapeHtml(t(lang, "overviewTitle"))}</h2>
       <div class="kpi-grid">
-        ${ctx.reduced
+        ${ctx.overview
           .map((ind) => {
             const v = res.values[ind.id];
             const { pctFab, pctElim } = computePhaseShares(v);
@@ -189,7 +183,7 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showOverview = true, showFu
 
   let tablesHtml = "";
   if (!showFullList) {
-    tablesHtml = buildTable(`1. ${t(lang, "tablesTitle")}`, ctx.reduced);
+    tablesHtml = buildTable(`1. ${t(lang, "tablesTitle")}`, ctx.indMain);
   } else {
     tablesHtml += buildTable(`1. ${t(lang, "groupKbob")}`, ctx.indMain);
     if (ctx.extras.length) {
@@ -284,37 +278,6 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showOverview = true, showFu
       width: 32%;
       color: #3e4c59;
     }
-    .overview-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 8px;
-      border-bottom: 1px solid #d8e0e5;
-      margin: 18px 0 10px;
-      padding-bottom: 5px;
-    }
-    .overview-head h2 {
-      border: none;
-      margin: 0;
-      padding: 0;
-    }
-    .legend {
-      display: flex;
-      gap: 12px;
-      font-size: 0.76rem;
-      color: #52606d;
-    }
-    .sw {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      margin-right: 4px;
-      vertical-align: middle;
-    }
-    .sw-fab { background: #2b7a78; }
-    .sw-elim { background: #d97742; }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -532,11 +495,12 @@ function buildKbob2027Sheet(res) {
       r4: "Énergie primaire",
       r5: "total",
       unit: "kWh oil-eq",
-      get: () => ({
-        total: (res.values.re?.total || 0) + (res.values.nre?.total || 0),
-        fabrication: (res.values.re?.fabrication || 0) + (res.values.nre?.fabrication || 0),
-        elimination: (res.values.re?.elimination || 0) + (res.values.nre?.elimination || 0),
-      }),
+      get: () =>
+        res.values.pe_total || {
+          total: (res.values.re?.total || 0) + (res.values.nre?.total || 0),
+          fabrication: (res.values.re?.fabrication || 0) + (res.values.nre?.fabrication || 0),
+          elimination: (res.values.re?.elimination || 0) + (res.values.nre?.elimination || 0),
+        },
     },
     { code: "PEF-e", r4: "", r5: "renouvelable", unit: "kWh oil-eq", get: () => res.values.re },
     { code: "PEF-ne", r4: "", r5: "non renouvelable (énergie grise)", unit: "kWh oil-eq", get: () => res.values.nre },

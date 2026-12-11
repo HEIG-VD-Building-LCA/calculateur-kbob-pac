@@ -1,7 +1,7 @@
 /**
  * js/data_loader.js
  * Chargement dynamique de la base unique BAFU:2026v1 et des tables de référence CSV.
- * Duplique automatiquement `ges` vers `ef_cc_fossile` pour l'alignement complet EF 3.1.
+ * Synthétise automatiquement `pe_total` (`re + nre`) et `ef_cc_fossile` (`ges`).
  */
 
 const COLONNES_METADONNEES = new Set([
@@ -123,6 +123,15 @@ export async function loadAllData() {
   const allCols = Object.keys(rawRows[0]);
   const indCols = allCols.filter((c) => !COLONNES_METADONNEES.has(c));
 
+  const synthPeTotal =
+    indCols.includes("re") &&
+    indCols.includes("nre") &&
+    !indCols.includes("pe_total") &&
+    Boolean(catalogueIndicateurs.pe_total);
+  if (synthPeTotal) {
+    indCols.push("pe_total");
+  }
+
   const synthCcFossile =
     indCols.includes("ges") &&
     !indCols.includes("ef_cc_fossile") &&
@@ -157,7 +166,13 @@ export async function loadAllData() {
       phase: String(r.phase || "").trim().toLowerCase(),
     };
     for (const ind of indicators) {
-      if (ind.id === "ef_cc_fossile" && synthCcFossile) {
+      if (ind.id === "pe_total" && synthPeTotal) {
+        const valRe = parseNumber(r.re);
+        const valNre = parseNumber(r.nre);
+        clean.pe_total =
+          (Number.isFinite(valRe) ? valRe : 0.0) +
+          (Number.isFinite(valNre) ? valNre : 0.0);
+      } else if (ind.id === "ef_cc_fossile" && synthCcFossile) {
         const valGes = parseNumber(r.ges);
         clean.ef_cc_fossile = Number.isFinite(valGes) ? valGes : 0.0;
       } else {
