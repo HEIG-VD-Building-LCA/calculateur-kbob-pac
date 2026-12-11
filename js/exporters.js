@@ -1,10 +1,8 @@
 /**
  * js/exporters.js
  * Exports 100 % côté client :
- * - Excel KBOB 2027 (.xlsx) à 2 onglets :
- *     1) "Donnée configurée PAC" (paramètres + référence PAC si masse connue + 4 KBOB + carbone biogénique + 19 EF 3.1 + disclaimer)
- *     2) "Indicateurs KBOB 2027" (format officiel colonnes A à CA en français)
- * - Fiche HTML & PDF (gabarit strictement identique, avec référence PAC et disclaimer)
+ * - Excel KBOB 2027 (.xlsx) à 2 onglets
+ * - Fiche HTML & PDF (gabarit identique, respectant l'affichage aperçu graphique + liste réduite/complète)
  * - CSV (avec référence PAC et disclaimer)
  */
 import { formaterValeur } from "./kbob_engine.js";
@@ -20,7 +18,8 @@ import {
   t,
 } from "./i18n.js";
 
-const SCREENING_IDS = ["ubp", "ges", "nre"];
+const REDUCED_IDS = ["ubp", "nre", "ges"];
+const KBOB_MAIN_ORDER = ["ubp", "nre", "re", "ges"];
 
 function safeFilename(name, fallback = "Pompe_a_chaleur") {
   return (name || fallback)
@@ -51,6 +50,15 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function computePhaseShares(vals) {
+  const fab = Math.max(0, Number(vals?.fabrication) || 0);
+  const elim = Math.max(0, Number(vals?.elimination) || 0);
+  const sum = fab + elim;
+  if (sum <= 0) return { pctFab: 0, pctElim: 0 };
+  const pctFab = (fab / sum) * 100;
+  return { pctFab, pctElim: Math.max(0, 100 - pctFab) };
+}
+
 function getLocalizedContext(res, lang = DEFAULT_LANG) {
   const pack = getPack(lang);
   const nowStr = new Date().toLocaleString(pack.locale);
@@ -73,12 +81,15 @@ function getLocalizedContext(res, lang = DEFAULT_LANG) {
   const massRef = String(res.masseReference || "").trim();
 
   const indicators = res.indicators.map((i) => localizeIndicator(i, lang));
-  const principaux = indicators.filter((i) => i.groupe === "principal" || i.afficher_par_defaut);
-  const indMain = principaux.length ? principaux : indicators.slice(0, 4);
-  const extras = indicators.filter((i) => !indMain.includes(i));
-  const screening = SCREENING_IDS
-    .map((id) => indMain.find((i) => i.id === id))
-    .filter(Boolean);
+  const byId = new Map(indicators.map((i) => [i.id, i]));
+  const principauxRaw = indicators.filter((i) => i.groupe === "principal" || i.afficher_par_defaut);
+  const indMain = [
+    ...KBOB_MAIN_ORDER.map((id) => byId.get(id)).filter(Boolean),
+    ...principauxRaw.filter((i) => !KBOB_MAIN_ORDER.includes(i.id)),
+  ];
+  const mainSet = new Set(indMain.map((i) => i.id));
+  const extras = indicators.filter((i) => !mainSet.has(i.id));
+  const reduced = REDUCED_IDS.map((id) => byId.get(id)).filter(Boolean);
 
   return {
     lang,
@@ -92,33 +103,55 @@ function getLocalizedContext(res, lang = DEFAULT_LANG) {
     massDesc,
     massRef,
     indicators,
-    indMain,
+    indMain: indMain.length ? indMain : indicators.slice(0, 4),
     extras,
-    screening: screening.length ? screening : indMain.slice(0, 3),
+    reduced: reduced.length ? reduced : indMain.slice(0, 3),
   };
 }
 
 /**
  * Gabarit HTML unique utilisé à la fois pour l'export HTML et pour l'export PDF.
  */
-function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 = false } = {}) {
+function buildReportHtml(res, { lang = DEFAULT_LANG, showOverview = true, showFullList = false } = {}) {
   const ctx = getLocalizedContext(res, lang);
-  const includeKbob = showKbob || !showEf31;
-  const includeEf31 = showEf31 && ctx.extras.length > 0;
-
   const fabLabel = t(lang, "phaseFab");
   const elimLabel = t(lang, "phaseElim");
 
-  const kpiCards = ctx.screening
-    .map(
-      (ind) => `
-    <div class="kpi-card">
-      <div class="kpi-label">${escapeHtml(ind.nom_court)}</div>
-      <div class="kpi-val">${formaterValeur(res.values[ind.id].total, ind)}</div>
-      <div class="kpi-unit">${escapeHtml(ind.unite + res.suffixeUnite)}</div>
-    </div>`
-    )
-    .join("");
+  const overviewHtml = showOverview
+    ? `
+    <section class="overview-section">
+      <div class="overview-head">
+        <h2>${escapeHtml(t(lang, "overviewTitle"))}</h2>
+        <div class="legend">
+          <span><i class="sw sw-fab"></i>${escapeHtml(fabLabel)}</span>
+          <span><i class="sw sw-elim"></i>${escapeHtml(elimLabel)}</span>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        ${ctx.reduced
+          .map((ind) => {
+            const v = res.values[ind.id];
+            const { pctFab, pctElim } = computePhaseShares(v);
+            return `
+            <div class="kpi-card">
+              <div class="kpi-label">${escapeHtml(ind.nom_court)}</div>
+              <div class="kpi-val">${formaterValeur(v.total, ind)}</div>
+              <div class="kpi-unit">${escapeHtml(ind.unite + res.suffixeUnite)}</div>
+              <div class="contrib-bar">
+                <span class="seg-fab" style="width:${pctFab.toFixed(2)}%"></span>
+                <span class="seg-elim" style="width:${pctElim.toFixed(2)}%"></span>
+              </div>
+              <div class="kpi-split">
+                <div><span>${escapeHtml(fabLabel)}</span><strong>${formaterValeur(v.fabrication, ind)} (${pctFab.toFixed(1)} %)</strong></div>
+                <div><span>${escapeHtml(elimLabel)}</span><strong>${formaterValeur(v.elimination, ind)} (${pctElim.toFixed(1)} %)</strong></div>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      </div>
+      <p class="overview-note">${escapeHtml(t(lang, "gesNote"))}</p>
+    </section>`
+    : "";
 
   const buildTable = (title, list) => {
     if (!list.length) return "";
@@ -155,12 +188,13 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
   };
 
   let tablesHtml = "";
-  let sectionIdx = 1;
-  if (includeKbob) {
-    tablesHtml += buildTable(`${sectionIdx++}. ${t(lang, "groupKbob")}`, ctx.indMain);
-  }
-  if (includeEf31) {
-    tablesHtml += buildTable(`${sectionIdx++}. ${t(lang, "checkEf31")}`, ctx.extras);
+  if (!showFullList) {
+    tablesHtml = buildTable(`1. ${t(lang, "tablesTitle")}`, ctx.reduced);
+  } else {
+    tablesHtml += buildTable(`1. ${t(lang, "groupKbob")}`, ctx.indMain);
+    if (ctx.extras.length) {
+      tablesHtml += buildTable(`2. ${t(lang, "groupEf31", { count: ctx.extras.length })}`, ctx.extras);
+    }
   }
 
   const massRefRow = ctx.massRef
@@ -202,7 +236,7 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
       border-left: 6px solid #2c7a6b;
       border-radius: 6px;
       padding: 13px 18px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .header-context {
       font-size: 0.76rem;
@@ -227,17 +261,17 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
       margin-top: 3px;
     }
     h2 {
-      font-size: 1.02rem;
+      font-size: 0.98rem;
       color: #1f2933;
       border-bottom: 1px solid #d8e0e5;
       padding-bottom: 5px;
-      margin: 22px 0 10px;
+      margin: 20px 0 10px;
     }
     .meta-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 18px;
-      font-size: 0.88rem;
+      margin-bottom: 16px;
+      font-size: 0.87rem;
     }
     .meta-table th,
     .meta-table td {
@@ -250,34 +284,96 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
       width: 32%;
       color: #3e4c59;
     }
+    .overview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid #d8e0e5;
+      margin: 18px 0 10px;
+      padding-bottom: 5px;
+    }
+    .overview-head h2 {
+      border: none;
+      margin: 0;
+      padding: 0;
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: #52606d;
+    }
+    .sw {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .sw-fab { background: #2b7a78; }
+    .sw-elim { background: #d97742; }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      margin: 18px 0;
+      margin: 10px 0 14px;
     }
     .kpi-card {
       background: #f8fafb;
       border: 1px solid #d8e0e5;
       border-top: 3px solid #2c7a6b;
       border-radius: 4px;
-      padding: 11px 12px;
+      padding: 10px 12px;
     }
     .kpi-label {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: #3e4c59;
       font-weight: 700;
+      min-height: 2.2em;
     }
     .kpi-val {
-      font-size: 1.3rem;
+      font-size: 1.26rem;
       font-weight: 700;
       color: #1f2933;
       font-variant-numeric: tabular-nums;
-      margin: 4px 0 2px;
+      margin: 3px 0 1px;
     }
     .kpi-unit {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: #7b8794;
+    }
+    .contrib-bar {
+      display: flex;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e5eaee;
+      margin: 8px 0;
+      gap: 1px;
+    }
+    .seg-fab { background: #2b7a78; height: 100%; }
+    .seg-elim { background: #d97742; height: 100%; }
+    .kpi-split {
+      font-size: 0.72rem;
+      color: #52606d;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kpi-split div {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .overview-note {
+      margin: 0 0 14px;
+      font-size: 0.74rem;
+      font-weight: 400;
+      color: #52606d;
     }
     .table-section {
       page-break-inside: avoid;
@@ -360,7 +456,7 @@ function buildReportHtml(res, { lang = DEFAULT_LANG, showKbob = true, showEf31 =
       <tr><th>${escapeHtml(t(lang, "metaUnit"))}</th><td><strong>${escapeHtml(ctx.unitFullLoc)}</strong></td></tr>
     </table>
 
-    <div class="kpi-grid">${kpiCards}</div>
+    ${overviewHtml}
 
     ${tablesHtml}
 
@@ -418,7 +514,7 @@ export function exportPdf(res, options = {}) {
 }
 
 /**
- * Construit l'onglet 2 "Indicateurs KBOB 2027" (colonnes A à CA, format officiel KBOB 2027 en français).
+ * Construit l'onglet 2 "Indicateurs KBOB 2027" (colonnes A à CA, format KBOB en français).
  */
 function buildKbob2027Sheet(res) {
   const emptyRow = () => Array(79).fill("");

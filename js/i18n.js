@@ -20,7 +20,7 @@ export const TRANSLATIONS = {
       headerTitle: "Calculateur de Pompe à chaleur",
       headerSubtitle: "Domaine d'utilisation : PAC de puissance jusqu'à 100 kW environ",
 
-      panelInputsTitle: "Paramètres de la PAC",
+      panelInputsTitle: "Paramètres du calcul",
       labelTech: "Technologie (source froide)",
       labelPower: "Puissance nominale",
       powerBounds: "1 – 100 kW",
@@ -45,19 +45,21 @@ export const TRANSLATIONS = {
       downloadMethodo: "Rapport méthodologique (PDF)",
       downloadCdc: "Cahier des charges du calculateur (PDF)",
 
-      resultsTitle: "Résultats — Indicateurs KBOB",
+      resultsTitle: "Résultats",
       hpFullName: "Pompe à chaleur",
-      chartsTitle: "Répartition par phase du cycle de vie",
-      chartsOffline: "Graphiques indisponibles hors ligne (Chart.js non chargé).",
+      overviewTitle: "Aperçu des résultats (indicateurs KBOB principaux)",
+      checkShowOverview: "Afficher l'aperçu graphique",
+      gesNote:
+        "Les émissions de GES fossiles reprennent l'indicateur EF 3.1 Changement climatique – fossile (selon IPCC 2021).",
       phaseFab: "Fabrication¹",
       phaseElim: "Élimination",
 
-      tablesTitle: "Tableaux des indicateurs",
-      checkKbob: "Indicateurs KBOB principaux",
-      checkEf31: "Indicateurs complémentaires EF 3.1",
-      copyTablesBtn: "Copier les tableaux actifs dans le presse-papiers",
+      tablesTitle: "Tableaux des résultats",
+      badgeReducedList: "Liste réduite (3 indicateurs clés)",
+      badgeFullList: "Liste complète (KBOB 2027 & EF 3.1)",
+      checkFullList: "Liste complète des indicateurs de la recommandation KBOB 2027",
+      copyTablesBtn: "Copier le tableau dans le presse-papiers",
       copiedBtn: "Copié dans le presse-papiers !",
-      emptyTableMsg: "Cochez au moins un tableau d'indicateurs ci-dessus pour l'afficher.",
 
       colIndicator: "Indicateur",
       colGroup: "Groupe",
@@ -91,7 +93,6 @@ export const TRANSLATIONS = {
       errLoadCsv: "Erreur lors du chargement des données CSV : {msg}",
       errNoXlsx: "La bibliothèque Excel (SheetJS) n'est pas chargée.",
 
-      // Exports
       reportGenerated: "Généré le {date}",
       metaConfig: "Donnée configurée",
       metaDb: "Données de référence des calculs",
@@ -178,7 +179,7 @@ export const TRANSLATIONS = {
       headerTitle: "Wärmepumpen-Rechner",
       headerSubtitle: "Anwendungsbereich: Wärmepumpen bis ca. 100 kW Leistung",
 
-      panelInputsTitle: "Parameter der Wärmepumpe",
+      panelInputsTitle: "Berechnungsparameter",
       labelTech: "Technologie (Wärmequelle)",
       labelPower: "Nennleistung",
       powerBounds: "1 – 100 kW",
@@ -203,19 +204,21 @@ export const TRANSLATIONS = {
       downloadMethodo: "Methodikbericht (PDF)",
       downloadCdc: "Pflichtenheft des Rechners (PDF)",
 
-      resultsTitle: "Ergebnisse — KBOB-Indikatoren",
+      resultsTitle: "Ergebnisse",
       hpFullName: "Wärmepumpe",
-      chartsTitle: "Verteilung nach Lebenszyklusphase",
-      chartsOffline: "Diagramme offline nicht verfügbar (Chart.js nicht geladen).",
+      overviewTitle: "Ergebnisübersicht (KBOB-Hauptindikatoren)",
+      checkShowOverview: "Grafische Übersicht anzeigen",
+      gesNote:
+        "Die fossilen Treibhausgasemissionen entsprechen dem EF 3.1-Indikator Klimawandel – fossil (gemäss IPCC 2021).",
       phaseFab: "Herstellung¹",
       phaseElim: "Entsorgung",
 
-      tablesTitle: "Indikatortabellen",
-      checkKbob: "KBOB-Hauptindikatoren",
-      checkEf31: "Zusätzliche EF 3.1-Indikatoren",
-      copyTablesBtn: "Aktive Tabellen in die Zwischenablage kopieren",
+      tablesTitle: "Ergebnistabellen",
+      badgeReducedList: "Kurzliste (3 Hauptindikatoren)",
+      badgeFullList: "Vollständige Liste (KBOB 2027 & EF 3.1)",
+      checkFullList: "Vollständige Indikatorliste der KBOB-Empfehlung 2027",
+      copyTablesBtn: "Tabelle in die Zwischenablage kopieren",
       copiedBtn: "In die Zwischenablage kopiert!",
-      emptyTableMsg: "Wählen Sie oben mindestens eine Indikatortabelle zur Anzeige aus.",
 
       colIndicator: "Indikator",
       colGroup: "Gruppe",
@@ -249,7 +252,6 @@ export const TRANSLATIONS = {
       errLoadCsv: "Fehler beim Laden der CSV-Daten: {msg}",
       errNoXlsx: "Die Excel-Bibliothek (SheetJS) ist nicht geladen.",
 
-      // Exports
       reportGenerated: "Erstellt am {date}",
       metaConfig: "Konfigurierter Datensatz",
       metaDb: "Referenzdaten der Berechnungen",
@@ -336,7 +338,7 @@ export const TRANSLATIONS = {
       headerTitle: "Calcolatore Pompa di calore",
       headerSubtitle: "Campo di applicazione: PdC di potenza fino a circa 100 kW",
 
-      panelInputsTitle: "Parametri della pompa di calore",
+      panelInputsTitle: "Parametri di calcolo",
       labelTech: "Tecnologia (sorgente fredda)",
       labelPower: "Potenza nominale",
       powerBounds: "1 – 100 kW",
@@ -361,19 +363,21 @@ export const TRANSLATIONS = {
       downloadMethodo: "Rapporto metodologico (PDF)",
       downloadCdc: "Capitolato d'oneri del calcolatore (PDF)",
 
-      resultsTitle: "Risultati — Indicatori KBOB",
+      resultsTitle: "Risultati",
       hpFullName: "Pompa di calore",
-      chartsTitle: "Ripartizione per fase del ciclo di vita",
-      chartsOffline: "Grafici non disponibili offline (Chart.js non caricato).",
+      overviewTitle: "Panoramica dei risultati (indicatori KBOB principali)",
+      checkShowOverview: "Mostra panoramica grafica",
+      gesNote:
+        "Le emissioni di gas serra fossili riprendono l'indicatore EF 3.1 Cambiamento climatico – fossile (secondo IPCC 2021).",
       phaseFab: "Produzione¹",
       phaseElim: "Smaltimento",
 
-      tablesTitle: "Tabelle degli indicatori",
-      checkKbob: "Indicatori KBOB principali",
-      checkEf31: "Indicatori complementari EF 3.1",
-      copyTablesBtn: "Copia le tabelle attive negli appunti",
+      tablesTitle: "Tabelle dei risultati",
+      badgeReducedList: "Lista ridotta (3 indicatori chiave)",
+      badgeFullList: "Lista completa (KBOB 2027 & EF 3.1)",
+      checkFullList: "Lista completa degli indicatori della raccomandazione KBOB 2027",
+      copyTablesBtn: "Copia la tabella negli appunti",
       copiedBtn: "Copiato negli appunti!",
-      emptyTableMsg: "Selezionare almeno una tabella di indicatori qui sopra per visualizzarla.",
 
       colIndicator: "Indicatore",
       colGroup: "Gruppo",
@@ -407,7 +411,6 @@ export const TRANSLATIONS = {
       errLoadCsv: "Errore durante il caricamento dei dati CSV: {msg}",
       errNoXlsx: "La libreria Excel (SheetJS) non è caricata.",
 
-      // Exports
       reportGenerated: "Generato il {date}",
       metaConfig: "Dato configurato",
       metaDb: "Dati di riferimento dei calcoli",
@@ -494,7 +497,7 @@ export const TRANSLATIONS = {
       headerTitle: "Heat Pump Calculator",
       headerSubtitle: "Scope of application: Heat pumps up to approx. 100 kW",
 
-      panelInputsTitle: "Heat Pump Parameters",
+      panelInputsTitle: "Calculation Parameters",
       labelTech: "Technology (heat source)",
       labelPower: "Rated thermal power",
       powerBounds: "1 – 100 kW",
@@ -519,19 +522,21 @@ export const TRANSLATIONS = {
       downloadMethodo: "Methodology report (PDF)",
       downloadCdc: "Calculator technical specifications (PDF)",
 
-      resultsTitle: "Results — KBOB Indicators",
+      resultsTitle: "Results",
       hpFullName: "Heat pump",
-      chartsTitle: "Breakdown by life cycle stage",
-      chartsOffline: "Charts unavailable offline (Chart.js not loaded).",
+      overviewTitle: "Results overview (main KBOB indicators)",
+      checkShowOverview: "Show graphical overview",
+      gesNote:
+        "Fossil GHG emissions correspond to the EF 3.1 indicator Climate change – fossil (according to IPCC 2021).",
       phaseFab: "Manufacturing¹",
       phaseElim: "Disposal",
 
-      tablesTitle: "Indicator Tables",
-      checkKbob: "Main KBOB indicators",
-      checkEf31: "Additional EF 3.1 indicators",
-      copyTablesBtn: "Copy active tables to clipboard",
+      tablesTitle: "Result Tables",
+      badgeReducedList: "Short list (3 key indicators)",
+      badgeFullList: "Full list (KBOB 2027 & EF 3.1)",
+      checkFullList: "Full list of indicators from the KBOB 2027 recommendation",
+      copyTablesBtn: "Copy table to clipboard",
       copiedBtn: "Copied to clipboard!",
-      emptyTableMsg: "Check at least one indicator table above to display it.",
 
       colIndicator: "Indicator",
       colGroup: "Group",
@@ -565,7 +570,6 @@ export const TRANSLATIONS = {
       errLoadCsv: "Error loading CSV data: {msg}",
       errNoXlsx: "The Excel library (SheetJS) is not loaded.",
 
-      // Exports
       reportGenerated: "Generated on {date}",
       metaConfig: "Configured dataset",
       metaDb: "Calculation reference data",

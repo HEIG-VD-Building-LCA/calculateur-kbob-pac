@@ -2,7 +2,8 @@
  * js/app.js
  * Contrôleur page unique multilingue (FR / DE / IT / EN).
  * Base fixe : BAFU:2026v1 | Périmètre fixe : KBOB 2027 (Fabrication¹ et élimination).
- * 3 indicateurs de screening en KPI & graphiques (UBP'21, GES fossiles, NRE).
+ * - Aperçu graphique masquable (3 cartes + barre de contribution horizontale légère : UBP'21, NRE, GES fossiles).
+ * - Tableau des indicateurs en mode « Liste réduite » (3 indicateurs clés) ou « Liste complète » (KBOB 2027 + EF 3.1).
  */
 import { loadAllData } from "./data_loader.js";
 import {
@@ -34,14 +35,10 @@ import {
   t,
 } from "./i18n.js";
 
-const SCREENING_IDS = ["ubp", "ges", "nre"];
+// Ordre aligné sur le libellé : UBP'21, énergie primaire non renouvelable, émissions de GES fossiles
+const REDUCED_IDS = ["ubp", "nre", "ges"];
+const KBOB_MAIN_ORDER = ["ubp", "nre", "re", "ges"];
 
-const PHASE_COLORS = {
-  fabrication: "#2b7a78",
-  elimination: "#d97742",
-};
-
-let activeCharts = [];
 let copyResetTimer = null;
 
 const state = {
@@ -55,8 +52,8 @@ const state = {
   masseSaisieKg: "",
   masseReference: "",
   uniteReference: UNITE_APPAREIL,
-  showKbob: true,
-  showEf31: false,
+  showOverview: true,
+  showFullList: false,
   lastResult: null,
 };
 
@@ -79,17 +76,36 @@ function showWarning(msg) {
   }
 }
 
+function computePhaseShares(vals) {
+  const fab = Math.max(0, Number(vals?.fabrication) || 0);
+  const elim = Math.max(0, Number(vals?.elimination) || 0);
+  const sum = fab + elim;
+  if (sum <= 0) {
+    return { pctFab: 0, pctElim: 0 };
+  }
+  const pctFab = (fab / sum) * 100;
+  const pctElim = Math.max(0, 100 - pctFab);
+  return { pctFab, pctElim };
+}
+
 function splitIndicators(res) {
   const localized = res.indicators.map((i) => localizeIndicator(i, state.lang));
-  const principaux = localized.filter((i) => i.groupe === "principal" || i.afficher_par_defaut);
-  const complementaires = localized.filter((i) => !principaux.includes(i));
-  const screening = SCREENING_IDS
-    .map((id) => principaux.find((i) => i.id === id))
-    .filter(Boolean);
+  const byId = new Map(localized.map((i) => [i.id, i]));
+
+  const principauxRaw = localized.filter((i) => i.groupe === "principal" || i.afficher_par_defaut);
+  const principaux = [
+    ...KBOB_MAIN_ORDER.map((id) => byId.get(id)).filter(Boolean),
+    ...principauxRaw.filter((i) => !KBOB_MAIN_ORDER.includes(i.id)),
+  ];
+
+  const principauxSet = new Set(principaux.map((i) => i.id));
+  const complementaires = localized.filter((i) => !principauxSet.has(i.id));
+
+  const reduced = REDUCED_IDS.map((id) => byId.get(id)).filter(Boolean);
   return {
+    reduced: reduced.length ? reduced : principaux.slice(0, 3),
     principaux,
     complementaires,
-    screening: screening.length ? screening : principaux.slice(0, 3),
   };
 }
 
@@ -133,6 +149,8 @@ function applyStaticTranslations() {
     copyBtn.classList.remove("btn-copied");
     copyBtn.textContent = t(lang, "copyTablesBtn");
   }
+
+  updateTableModeBadge();
 }
 
 function setLanguage(newLang) {
@@ -193,6 +211,26 @@ function syncFluidesDropdown() {
   fluSel.value = state.fluideOptionId;
 }
 
+function syncOverviewVisibility() {
+  const panel = document.getElementById("overview-panel");
+  const body = document.getElementById("overview-body");
+  const legend = document.getElementById("overview-legend");
+
+  if (panel) panel.classList.toggle("is-collapsed", !state.showOverview);
+  if (body) body.style.display = state.showOverview ? "block" : "none";
+  if (legend) legend.style.display = state.showOverview ? "flex" : "none";
+}
+
+function updateTableModeBadge() {
+  const badge = document.getElementById("table-mode-badge");
+  if (!badge) return;
+  badge.classList.toggle("is-full", state.showFullList);
+  badge.textContent = t(
+    state.lang,
+    state.showFullList ? "badgeFullList" : "badgeReducedList"
+  );
+}
+
 function renderInputSummaries(res) {
   const lang = state.lang;
   const m = res.massInfo;
@@ -216,28 +254,55 @@ function renderInputSummaries(res) {
     buildConfiguredTitle(res, lang, true) + refSuffix;
 }
 
-function renderKpiCards(res) {
+function renderOverviewCards(res) {
   const lang = state.lang;
-  const { screening } = splitIndicators(res);
+  const { reduced } = splitIndicators(res);
   const fabLabel = t(lang, "phaseFab");
   const elimLabel = t(lang, "phaseElim");
 
-  document.getElementById("kpi-cards").innerHTML = screening
+  document.getElementById("kpi-cards").innerHTML = reduced
     .map((ind) => {
       const v = res.values[ind.id];
+      const { pctFab, pctElim } = computePhaseShares(v);
+      const pctFabStr = pctFab.toFixed(1);
+      const pctElimStr = pctElim.toFixed(1);
+      const unitStr = ind.unite + res.suffixeUnite;
+
       return `
         <div class="kpi-card">
           <div class="kpi-title">${escapeHtml(ind.nom_court)}</div>
           <div class="kpi-value">${formaterValeur(v.total, ind)}</div>
-          <div class="kpi-unit">${escapeHtml(ind.unite + res.suffixeUnite)}</div>
+          <div class="kpi-unit">${escapeHtml(unitStr)}</div>
+
+          <div class="contrib-bar-wrap" role="img" aria-label="${escapeHtml(`${fabLabel} ${pctFabStr} %, ${elimLabel} ${pctElimStr} %`)}">
+            <div class="contrib-bar">
+              <span
+                class="contrib-seg contrib-seg-fab"
+                style="width: ${pctFab.toFixed(2)}%"
+                title="${escapeHtml(`${fabLabel}: ${formaterValeur(v.fabrication, ind)} ${unitStr} (${pctFabStr} %)`)}"
+              ></span>
+              <span
+                class="contrib-seg contrib-seg-elim"
+                style="width: ${pctElim.toFixed(2)}%"
+                title="${escapeHtml(`${elimLabel}: ${formaterValeur(v.elimination, ind)} ${unitStr} (${pctElimStr} %)`)}"
+              ></span>
+            </div>
+          </div>
+
           <div class="kpi-split">
             <div class="kpi-split-row">
               <span class="kpi-phase-label"><span class="phase-dot dot-fab"></span>${escapeHtml(fabLabel)}</span>
-              <strong>${formaterValeur(v.fabrication, ind)}</strong>
+              <span class="kpi-split-vals">
+                <strong>${formaterValeur(v.fabrication, ind)}</strong>
+                <span class="kpi-pct">(${pctFabStr} %)</span>
+              </span>
             </div>
             <div class="kpi-split-row">
               <span class="kpi-phase-label"><span class="phase-dot dot-elim"></span>${escapeHtml(elimLabel)}</span>
-              <strong>${formaterValeur(v.elimination, ind)}</strong>
+              <span class="kpi-split-vals">
+                <strong>${formaterValeur(v.elimination, ind)}</strong>
+                <span class="kpi-pct">(${pctElimStr} %)</span>
+              </span>
             </div>
           </div>
         </div>`;
@@ -245,119 +310,13 @@ function renderKpiCards(res) {
     .join("");
 }
 
-function renderCharts(res) {
-  for (const ch of activeCharts) {
-    try {
-      ch.destroy();
-    } catch {}
-  }
-  activeCharts = [];
-
-  const lang = state.lang;
-  const container = document.getElementById("charts-grid");
-  if (typeof window.Chart === "undefined") {
-    container.innerHTML = `<p class="field-note">${escapeHtml(t(lang, "chartsOffline"))}</p>`;
-    return;
-  }
-
-  const { screening } = splitIndicators(res);
-  const fabLabel = t(lang, "phaseFab");
-  const elimLabel = t(lang, "phaseElim");
-  const locale = getPack(lang).locale;
-
-  container.innerHTML = screening
-    .map(
-      (ind, idx) => `
-      <div class="chart-card">
-        <div class="chart-card-title">${escapeHtml(ind.nom_court)}</div>
-        <div class="chart-card-unit">${escapeHtml(ind.unite + res.suffixeUnite)}</div>
-        <div class="chart-canvas-wrap">
-          <canvas id="chart-canvas-${idx}"></canvas>
-        </div>
-      </div>`
-    )
-    .join("");
-
-  screening.forEach((ind, idx) => {
-    const ctx = document.getElementById(`chart-canvas-${idx}`);
-    if (!ctx) return;
-
-    const vals = res.values[ind.id];
-    const total = vals.total;
-
-    const chart = new window.Chart(ctx, {
-      type: "bar",
-      data: {
-        labels: [ind.nom_court],
-        datasets: [
-          {
-            label: fabLabel,
-            data: [vals.fabrication || 0],
-            backgroundColor: PHASE_COLORS.fabrication,
-            borderRadius: 2,
-            barThickness: 54,
-          },
-          {
-            label: elimLabel,
-            data: [vals.elimination || 0],
-            backgroundColor: PHASE_COLORS.elimination,
-            borderRadius: 2,
-            barThickness: 54,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (context) => {
-                const v = context.parsed.y || 0;
-                const pct = total > 0 ? ((v / total) * 100).toFixed(1) : "0.0";
-                return `${context.dataset.label}: ${formaterValeur(v, ind)} ${ind.unite}${res.suffixeUnite} (${pct} %)`;
-              },
-            },
-          },
-        },
-        scales: {
-          x: {
-            stacked: true,
-            grid: { display: false },
-            ticks: { display: false },
-          },
-          y: {
-            stacked: true,
-            beginAtZero: true,
-            grid: { color: "#e5eaee" },
-            ticks: {
-              font: { size: 10 },
-              color: "#52606d",
-              maxTicksLimit: 5,
-              callback: (value) => Number(value).toLocaleString(locale),
-            },
-          },
-        },
-      },
-    });
-    activeCharts.push(chart);
-  });
-}
-
 function renderResultsTable(res) {
   const lang = state.lang;
-  const { principaux, complementaires } = splitIndicators(res);
+  const { reduced, principaux, complementaires } = splitIndicators(res);
   const copyBtn = document.getElementById("btn-copy-tables");
   const wrap = document.getElementById("results-table-wrap");
 
-  if (!state.showKbob && !state.showEf31) {
-    copyBtn.disabled = true;
-    wrap.innerHTML = `<div class="empty-table-msg">${escapeHtml(t(lang, "emptyTableMsg"))}</div>`;
-    return;
-  }
-
+  updateTableModeBadge();
   copyBtn.disabled = false;
 
   const renderRows = (list) =>
@@ -375,23 +334,19 @@ function renderResultsTable(res) {
       })
       .join("");
 
-  const showGroupHeaders = state.showKbob && state.showEf31;
   let bodyHtml = "";
 
-  if (state.showKbob) {
-    if (showGroupHeaders) {
-      bodyHtml += `<tr class="group-row"><td colspan="5">${escapeHtml(t(lang, "groupKbob"))}</td></tr>`;
-    }
+  if (!state.showFullList) {
+    bodyHtml = renderRows(reduced);
+  } else {
+    bodyHtml += `<tr class="group-row"><td colspan="5">${escapeHtml(t(lang, "groupKbob"))}</td></tr>`;
     bodyHtml += renderRows(principaux);
-  }
-
-  if (state.showEf31 && complementaires.length) {
-    if (showGroupHeaders) {
+    if (complementaires.length) {
       bodyHtml += `<tr class="group-row"><td colspan="5">${escapeHtml(
         t(lang, "groupEf31", { count: complementaires.length })
       )}</td></tr>`;
+      bodyHtml += renderRows(complementaires);
     }
-    bodyHtml += renderRows(complementaires);
   }
 
   wrap.innerHTML = `
@@ -420,10 +375,10 @@ function formatNumberForExcelPaste(val, ind) {
 
 async function copyActiveTablesToClipboard() {
   const res = state.lastResult;
-  if (!res || (!state.showKbob && !state.showEf31)) return;
+  if (!res) return;
 
   const lang = state.lang;
-  const { principaux, complementaires } = splitIndicators(res);
+  const { reduced, principaux, complementaires } = splitIndicators(res);
   const lines = [buildConfiguredTitle(res, lang, true)];
   if (res.masseReference) {
     lines.push(`${t(lang, "metaMassRef")}\t${res.masseReference}`);
@@ -438,10 +393,8 @@ async function copyActiveTablesToClipboard() {
     t(lang, "phaseElim"),
   ].join("\t");
 
-  const appendBlock = (title, list) => {
-    if (state.showKbob && state.showEf31) {
-      lines.push(title);
-    }
+  const appendBlock = (title, list, withTitle = false) => {
+    if (withTitle) lines.push(title);
     lines.push(headerRow);
     for (const ind of list) {
       const v = res.values[ind.id];
@@ -457,13 +410,20 @@ async function copyActiveTablesToClipboard() {
     }
   };
 
-  if (state.showKbob) {
-    appendBlock(t(lang, "groupKbob"), principaux);
+  if (!state.showFullList) {
+    appendBlock(t(lang, "badgeReducedList"), reduced, false);
+  } else {
+    appendBlock(t(lang, "groupKbob"), principaux, true);
+    if (complementaires.length) {
+      lines.push("");
+      appendBlock(
+        t(lang, "groupEf31", { count: complementaires.length }),
+        complementaires,
+        true
+      );
+    }
   }
-  if (state.showEf31 && complementaires.length) {
-    if (state.showKbob) lines.push("");
-    appendBlock(t(lang, "checkEf31"), complementaires);
-  }
+
   lines.push("");
   lines.push(t(lang, "footnoteText"));
 
@@ -544,13 +504,12 @@ function recalculateAndRender() {
 
   state.lastResult = res;
   renderInputSummaries(res);
-  renderKpiCards(res);
-  renderCharts(res);
+  renderOverviewCards(res);
+  syncOverviewVisibility();
   renderResultsTable(res);
 }
 
 function bindEvents() {
-  // Masque proprement tout logo manquant (ex. logo_ofen.png avant dépôt)
   document.querySelectorAll(".safe-logo").forEach((img) => {
     const hide = () => {
       img.style.display = "none";
@@ -625,13 +584,13 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("cb-show-kbob").addEventListener("change", (e) => {
-    state.showKbob = e.target.checked;
-    if (state.lastResult) renderResultsTable(state.lastResult);
+  document.getElementById("cb-show-overview").addEventListener("change", (e) => {
+    state.showOverview = e.target.checked;
+    syncOverviewVisibility();
   });
 
-  document.getElementById("cb-show-ef31").addEventListener("change", (e) => {
-    state.showEf31 = e.target.checked;
+  document.getElementById("cb-full-list").addEventListener("change", (e) => {
+    state.showFullList = e.target.checked;
     if (state.lastResult) renderResultsTable(state.lastResult);
   });
 
@@ -649,8 +608,8 @@ function bindEvents() {
     if (state.lastResult) {
       exportHtml(state.lastResult, {
         lang: state.lang,
-        showKbob: state.showKbob,
-        showEf31: state.showEf31,
+        showOverview: state.showOverview,
+        showFullList: state.showFullList,
       });
     }
   });
@@ -659,8 +618,8 @@ function bindEvents() {
     if (state.lastResult) {
       exportPdf(state.lastResult, {
         lang: state.lang,
-        showKbob: state.showKbob,
-        showEf31: state.showEf31,
+        showOverview: state.showOverview,
+        showFullList: state.showFullList,
       });
     }
   });
@@ -668,6 +627,7 @@ function bindEvents() {
 
 async function init() {
   applyStaticTranslations();
+  syncOverviewVisibility();
   bindEvents();
 
   try {

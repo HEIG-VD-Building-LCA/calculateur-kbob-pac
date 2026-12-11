@@ -9,13 +9,12 @@
 
   <!-- Bibliothèques client-side CSP-safe -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
   <div class="page-wrapper">
-    <!-- En-tête neutre (sans logo KBOB ni filigrane) + switch FR/DE/IT/EN -->
+    <!-- En-tête neutre + switch FR/DE/IT/EN -->
     <header class="kbob-header">
       <div class="kbob-header-top">
         <p class="header-kicker" data-i18n="headerKicker">
@@ -42,9 +41,9 @@
         <!-- =====================================================
              COLONNE GAUCHE : PARAMÈTRES UTILISATEUR
              ===================================================== -->
-        <aside class="panel panel-inputs" aria-label="Paramètres de la pompe à chaleur">
+        <aside class="panel panel-inputs" aria-label="Paramètres du calcul">
           <div class="panel-header">
-            <h2 data-i18n="panelInputsTitle">Paramètres de la PAC</h2>
+            <h2 data-i18n="panelInputsTitle">Paramètres du calcul</h2>
           </div>
 
           <div class="panel-body">
@@ -90,20 +89,22 @@
               </div>
 
               <div id="masse-saisie-wrap" class="mass-input-box" style="display: none;">
-                <label class="field-label-sm" for="input-masse" data-i18n="labelMassReal">Masse réelle de l'appareil</label>
-                <div class="number-unit-wrap">
-                  <input type="number" id="input-masse" min="1" step="1" placeholder="Ex. 256" />
-                  <span class="input-unit">kg</span>
+                <div class="mass-sub-field">
+                  <label class="field-label-sm" for="input-masse" data-i18n="labelMassReal">Masse réelle de l'appareil</label>
+                  <div class="number-unit-wrap">
+                    <input type="number" id="input-masse" min="1" step="1" placeholder="Ex. 256" />
+                    <span class="input-unit">kg</span>
+                  </div>
                 </div>
 
-                <div class="mass-ref-wrap">
+                <div class="mass-sub-field">
                   <label class="field-label-sm" for="input-masse-ref" data-i18n="labelMassRef">Référence (si masse connue)</label>
                   <input
                     type="text"
                     id="input-masse-ref"
                     maxlength="160"
                     data-i18n-placeholder="massRefPlaceholder"
-                    placeholder="Ex. Viessmann Vitocal 200-S 201.D10 (UE 148 + UI 45 kg)"
+                    placeholder="Ex. Fabricant, modèle, fiche technique"
                   />
                 </div>
               </div>
@@ -169,53 +170,61 @@
              COLONNE DROITE : RÉSULTATS EN TEMPS RÉEL
              ===================================================== -->
         <section class="results-column" aria-label="Résultats">
-          <div class="panel">
-            <div class="panel-header">
-              <h2 data-i18n="resultsTitle">Résultats — Indicateurs KBOB</h2>
+          <!-- En-tête principal des résultats -->
+          <div class="panel results-hero-panel">
+            <div class="panel-header results-hero-header">
+              <h2 data-i18n="resultsTitle">Résultats</h2>
               <p id="results-subtitle" class="panel-subtitle"></p>
-            </div>
-
-            <div class="panel-body">
-              <!-- 3 KPI Screening : Écopoints (UBP'21), Émissions de GES fossiles, Énergie primaire non renouvelable -->
-              <div id="kpi-cards" class="kpi-grid"></div>
-
-              <!-- 3 Histogrammes empilés -->
-              <div class="charts-block">
-                <div class="charts-header">
-                  <h3 data-i18n="chartsTitle">Répartition par phase du cycle de vie</h3>
-                  <div class="charts-legend">
-                    <span class="legend-item">
-                      <span class="legend-swatch swatch-fab"></span>
-                      <span data-i18n="phaseFab">Fabrication¹</span>
-                    </span>
-                    <span class="legend-item">
-                      <span class="legend-swatch swatch-elim"></span>
-                      <span data-i18n="phaseElim">Élimination</span>
-                    </span>
-                  </div>
-                </div>
-                <div id="charts-grid" class="charts-grid"></div>
-              </div>
             </div>
           </div>
 
+          <!-- Bloc 1 : Aperçu graphique masquable (3 cartes + barre de contribution légère) -->
+          <div class="panel" id="overview-panel">
+            <div class="panel-header panel-header-flex">
+              <div class="section-header-main">
+                <h3 data-i18n="overviewTitle">
+                  Aperçu des résultats (indicateurs KBOB principaux)
+                </h3>
+                <label class="table-check overview-toggle-check">
+                  <input type="checkbox" id="cb-show-overview" checked />
+                  <span data-i18n="checkShowOverview">Afficher l'aperçu graphique</span>
+                </label>
+              </div>
+              <div class="charts-legend" id="overview-legend">
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-fab"></span>
+                  <span data-i18n="phaseFab">Fabrication¹</span>
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-elim"></span>
+                  <span data-i18n="phaseElim">Élimination</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="panel-body" id="overview-body">
+              <!-- 3 cartes compactes avec barre de contribution horizontale légère intégrée -->
+              <div id="kpi-cards" class="kpi-grid"></div>
+              <p class="overview-note" data-i18n="gesNote">
+                Les émissions de GES fossiles reprennent l'indicateur EF 3.1 Changement climatique – fossile (selon IPCC 2021).
+              </p>
+            </div>
+          </div>
+
+          <!-- Bloc 2 : Tableaux des résultats (3 indicateurs clés par défaut / liste complète à la demande) -->
           <div class="panel">
             <div class="panel-header panel-header-flex">
               <div class="table-controls-left">
-                <h2 data-i18n="tablesTitle">Tableaux des indicateurs</h2>
+                <h3 data-i18n="tablesTitle">Tableaux des résultats</h3>
                 <div class="table-checkboxes">
                   <label class="table-check">
-                    <input type="checkbox" id="cb-show-kbob" checked />
-                    <span data-i18n="checkKbob">Indicateurs KBOB principaux</span>
-                  </label>
-                  <label class="table-check">
-                    <input type="checkbox" id="cb-show-ef31" />
-                    <span data-i18n="checkEf31">Indicateurs complémentaires EF 3.1</span>
+                    <input type="checkbox" id="cb-full-list" />
+                    <span data-i18n="checkFullList">Liste complète des indicateurs de la recommandation KBOB 2027</span>
                   </label>
                 </div>
               </div>
               <button type="button" id="btn-copy-tables" class="btn btn-secondary" data-i18n="copyTablesBtn">
-                Copier les tableaux actifs dans le presse-papiers
+                Copier le tableau dans le presse-papiers
               </button>
             </div>
             <div class="table-scroll" id="results-table-wrap"></div>
@@ -246,7 +255,7 @@
 
       <!-- Clause de responsabilité utilisateur (Disclaimer) -->
       <aside class="disclaimer-box" role="note" data-i18n-html="disclaimerHtml">
-        <strong>Avertissement &amp; responsabilité de l'utilisateur :</strong> Les règles de calcul, conventions de saisie (puissance, masse totale) et limites d'utilisation sont détaillées dans le cahier des charges téléchargeable ci-dessus. L'utilisateur demeure seul responsable de l'intégrité, de la cohérence et de l'adéquation des données saisies dans le calculateur vis-à-vis de son projet.
+        <strong>Avertissement et responsabilité :</strong> L'utilisateur est responsable de l'intégrité, de l'exactitude et de la cohérence des données saisies dans le calculateur par rapport à son projet (puissance nominale, fluide frigorigène, masse totale déclarée), ainsi que de l'utilisation des résultats dans les limites d'application décrites dans le cahier des charges.
       </aside>
     </main>
 
